@@ -51,7 +51,6 @@ export const AccountManager: React.FC<AccountManagerProps> = ({
       if (success) {
         setNewAccName('');
         setInitialBalanceStr('');
-        Alert.alert('Éxito', 'Cuenta creada con éxito.');
       }
     } catch (error) {
       console.error('Error al agregar cuenta:', error);
@@ -78,9 +77,6 @@ export const AccountManager: React.FC<AccountManagerProps> = ({
           onPress: async () => {
             try {
               const success = await onDeleteAccount(acc.id!);
-              if (success) {
-                Alert.alert('Éxito', 'Cuenta eliminada de forma segura.');
-              }
             } catch (error) {
               console.error('Error al eliminar cuenta:', error);
               Alert.alert('Error', 'No se pudo eliminar la cuenta.');

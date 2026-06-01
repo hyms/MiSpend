@@ -1,7 +1,8 @@
 import { type SQLiteDatabase } from 'expo-sqlite';
+import { DEFAULT_ACCOUNTS, DEFAULT_CATEGORIES } from '../constants/defaults';
 
 export const DATABASE_NAME = 'mispend.db';
-export const DATABASE_VERSION = 2;
+export const DATABASE_VERSION = 3;
 
 /**
  * Inicializa y migra la base de datos si es necesario.
@@ -72,18 +73,18 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
         );
       `);
 
-      // 5. Insertar datos semilla (Seeding)
-      await db.runAsync(
-        "INSERT INTO Cuentas (nombre, tipo, saldo_inicial, saldo_actual) VALUES (?, ?, ?, ?);",
-        ['Efectivo', 'efectivo', 0.0, 0.0]
-      );
+       // 5. Insertar datos semilla (Seeding)
+       await db.runAsync(
+         "INSERT INTO Cuentas (nombre, tipo, saldo_inicial, saldo_actual) VALUES (?, ?, ?, ?);",
+         [DEFAULT_ACCOUNTS.EFECTIVO, 'efectivo', 0.0, 0.0]
+       );
 
-      const defaultCategories = [
-        ['Compras', '#F43F5E', 'gasto', 'cart'],
-        ['Otros Gastos', '#64748B', 'gasto', 'ellipsis-horizontal'],
-        ['Sueldo', '#10B981', 'ganancia', 'cash'],
-        ['Otros Ingresos', '#059669', 'ganancia', 'add-circle']
-      ];
+       const defaultCategories = [
+         [DEFAULT_CATEGORIES.COMPRAS, '#F43F5E', 'gasto', 'cart'],
+         [DEFAULT_CATEGORIES.OTROS_GASTOS, '#64748B', 'gasto', 'ellipsis-horizontal'],
+         [DEFAULT_CATEGORIES.SUELDO, '#10B981', 'ganancia', 'cash'],
+         [DEFAULT_CATEGORIES.OTROS_INGRESOS, '#059669', 'ganancia', 'add-circle']
+       ];
 
       for (const cat of defaultCategories) {
         await db.runAsync(

@@ -76,7 +76,6 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({
       );
       if (success) {
         setNewCatName('');
-        Alert.alert('Éxito', 'Categoría agregada correctamente.');
       }
     } catch (error) {
       console.error('Error al agregar categoría:', error);
@@ -105,9 +104,6 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({
           onPress: async () => {
             try {
               const success = await onDeleteCategory(cat.id!);
-              if (success) {
-                Alert.alert('Éxito', 'Categoría eliminada.');
-              }
             } catch (error) {
               console.error('Error al eliminar categoría:', error);
               Alert.alert('Error', 'No se pudo eliminar la categoría.');

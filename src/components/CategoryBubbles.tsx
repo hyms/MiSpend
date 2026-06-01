@@ -9,7 +9,7 @@ interface CategoryBubblesProps {
   onSelectCategory: (id: number) => void;
 }
 
-export const CategoryBubbles: React.FC<CategoryBubblesProps> = ({
+export const CategoryBubbles: React.FC<CategoryBubblesProps> = React.memo(({
   categories,
   selectedCategoryId,
   onSelectCategory,
@@ -64,7 +64,7 @@ export const CategoryBubbles: React.FC<CategoryBubblesProps> = ({
       </ScrollView>
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {

@@ -210,6 +210,7 @@ export const TransactionListModal: React.FC<TransactionListModalProps> = ({
               <FlatList
                 data={filteredTxs}
                 keyExtractor={(item) => (item.id ? item.id.toString() : item.fecha)}
+                getItemLayout={(data, index) => ({ length: 62, offset: 62 * index, index })}
                 renderItem={({ item }) => {
                   const isGain = item.tipo === 'ganancia';
                   const dateObj = new Date(item.fecha.replace(' ', 'T'));

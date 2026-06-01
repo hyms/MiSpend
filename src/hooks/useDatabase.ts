@@ -98,8 +98,8 @@ export function useDatabase(isAuthenticated: boolean) {
   ): Promise<boolean> => {
     if (!db) return false;
     const finalAmount = parseExpression(amountExpression);
-    if (finalAmount <= 0) {
-      throw new Error('Monto inválido');
+    if (finalAmount === 0) {
+      throw new Error('El monto debe ser mayor a 0');
     }
 
     const nowStr = new Date().toISOString().replace('T', ' ').substring(0, 19);

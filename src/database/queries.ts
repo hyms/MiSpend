@@ -1,4 +1,5 @@
 import { type SQLiteDatabase } from 'expo-sqlite';
+import { DEFAULT_ACCOUNTS, DEFAULT_CATEGORIES } from '../constants/defaults';
 
 export enum AccountType {
   Efectivo = 'efectivo',
@@ -92,11 +93,11 @@ export async function deleteAccount(db: SQLiteDatabase, id: number): Promise<voi
   if (!account) return;
 
   // 1. Identificar cuenta por defecto (Efectivo)
-  let defaultAccount = await db.getFirstAsync<Cuenta>("SELECT * FROM Cuentas WHERE nombre = 'Efectivo' LIMIT 1;");
+  let defaultAccount = await db.getFirstAsync<Cuenta>(`SELECT * FROM Cuentas WHERE nombre = '${DEFAULT_ACCOUNTS.EFECTIVO}' LIMIT 1;`);
   
   if (!defaultAccount) {
-    const insertId = await createAccount(db, { nombre: 'Efectivo', tipo: AccountType.Efectivo, saldo_inicial: 0, saldo_actual: 0 });
-    defaultAccount = { id: insertId, nombre: 'Efectivo', tipo: AccountType.Efectivo, saldo_inicial: 0, saldo_actual: 0 };
+    const insertId = await createAccount(db, { nombre: DEFAULT_ACCOUNTS.EFECTIVO, tipo: AccountType.Efectivo, saldo_inicial: 0, saldo_actual: 0 });
+    defaultAccount = { id: insertId, nombre: DEFAULT_ACCOUNTS.EFECTIVO, tipo: AccountType.Efectivo, saldo_inicial: 0, saldo_actual: 0 };
   }
 
   // Si se intenta eliminar la cuenta por defecto, lanzamos un error para proteger
@@ -137,7 +138,7 @@ export async function deleteCategory(db: SQLiteDatabase, id: number): Promise<vo
   if (!category) return;
 
   // 1. Identificar categoría por defecto
-  const defaultName = category.tipo === 'gasto' ? 'Otros Gastos' : 'Otros Ingresos';
+  const defaultName = category.tipo === 'gasto' ? DEFAULT_CATEGORIES.OTROS_GASTOS : DEFAULT_CATEGORIES.OTROS_INGRESOS;
   let defaultCategory = await db.getFirstAsync<Categoria>('SELECT * FROM Categorias WHERE nombre = ? AND tipo = ?;', [defaultName, category.tipo]);
 
   if (!defaultCategory) {

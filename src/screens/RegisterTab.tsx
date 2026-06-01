@@ -157,6 +157,7 @@ export const RegisterTab: React.FC<RegisterTabProps> = ({
             <FlatList
               data={accounts}
               keyExtractor={(item) => (item.id ? item.id.toString() : item.nombre)}
+              getItemLayout={(data, index) => ({ length: 62, offset: 62 * index, index })}
               renderItem={({ item }) => {
                 const isSelected = item.id === selectedAccountId;
                 const isBank = item.tipo === 'banco';

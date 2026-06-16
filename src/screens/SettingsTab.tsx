@@ -207,6 +207,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = React.memo(({
         accounts={accounts}
         onCreateAccount={onCreateAccount}
         onDeleteAccount={onDeleteAccount}
+        currency={currency}
       />
     </ScrollView>
   );

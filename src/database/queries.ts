@@ -22,20 +22,6 @@ export interface Categoria {
   icono?: string;
 }
 
-export interface TransaccionConDetalles extends Transaccion {
-  categoria_nombre?: string;
-  categoria_color?: string;
-  cuenta_origen_nombre?: string;
-  cuenta_destino_nombre?: string;
-}
-
-export interface ReporteCategoria {
-  categoria_id: number;
-  categoria_nombre: string;
-  categoria_color: string;
-  total: number;
-}
-
 export interface Transaccion {
   id?: number;
   monto: number;
@@ -44,7 +30,7 @@ export interface Transaccion {
   categoria_id: number | null;
   cuenta_origen_id: number;
   cuenta_destino_id: number | null;
-  fecha: string; // ISO8601 string: YYYY-MM-DD HH:MM:SS
+  fecha: string;
   foto_path: string | null;
 }
 
@@ -59,9 +45,32 @@ export interface TransaccionConDetalles extends Transaccion {
 export interface ReporteCategoria {
   categoria_id: number;
   categoria_nombre: string;
-  categoria_icono: string;
+  categoria_icono?: string;
   categoria_color: string;
   total: number;
+}
+
+export interface MetaAhorro {
+  id?: number;
+  nombre: string;
+  monto_objetivo: number;
+  monto_ahorrado: number;
+  perfil: string;
+  fecha_inicio: string;
+  fecha_limite: string;
+  ingreso_estimado_mensual: number;
+  activa: number;
+  moneda: string;
+}
+
+export interface GastoFijo {
+  id?: number;
+  nombre: string;
+  monto: number;
+  periodicidad: string;
+  dia_vencimiento: number | null;
+  cuenta_id: number | null;
+  presupuesto_id: number | null;
 }
 
 export interface TotalesPeriodo {
@@ -92,8 +101,7 @@ export async function deleteAccount(db: SQLiteDatabase, id: number): Promise<voi
   const account = await db.getFirstAsync<Cuenta>('SELECT * FROM Cuentas WHERE id = ?;', [id]);
   if (!account) return;
 
-  // 1. Identificar cuenta por defecto (Efectivo)
-  let defaultAccount = await db.getFirstAsync<Cuenta>(`SELECT * FROM Cuentas WHERE nombre = '${DEFAULT_ACCOUNTS.EFECTIVO}' LIMIT 1;`);
+  let defaultAccount = await db.getFirstAsync<Cuenta>('SELECT * FROM Cuentas WHERE nombre = ? LIMIT 1;', [DEFAULT_ACCOUNTS.EFECTIVO]);
   
   if (!defaultAccount) {
     const insertId = await createAccount(db, { nombre: DEFAULT_ACCOUNTS.EFECTIVO, tipo: AccountType.Efectivo, saldo_inicial: 0, saldo_actual: 0 });
@@ -349,4 +357,65 @@ export async function getPeriodTotals(
     total_gastos: resGasto ? resGasto.total : 0.0,
     total_ganancias: resGanancia ? resGanancia.total : 0.0
   };
+}
+
+// ==========================================
+// CONSULTAS DE METAS DE AHORRO
+// ==========================================
+
+export async function getActiveGoal(db: SQLiteDatabase): Promise<MetaAhorro | null> {
+  return await db.getFirstAsync<MetaAhorro>(
+    'SELECT * FROM MetasAhorro WHERE activa = 1 ORDER BY id DESC LIMIT 1;'
+  ) ?? null;
+}
+
+export async function createGoal(db: SQLiteDatabase, goal: Omit<MetaAhorro, 'id'>): Promise<number> {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('UPDATE MetasAhorro SET activa = 0 WHERE activa = 1;');
+  });
+  const result = await db.runAsync(
+    `INSERT INTO MetasAhorro (nombre, monto_objetivo, monto_ahorrado, perfil, fecha_inicio, fecha_limite, ingreso_estimado_mensual, activa, moneda)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?);`,
+    [goal.nombre, goal.monto_objetivo, goal.monto_ahorrado, goal.perfil, goal.fecha_inicio, goal.fecha_limite, goal.ingreso_estimado_mensual, goal.moneda]
+  );
+  return result.lastInsertRowId;
+}
+
+export async function updateGoalSavedAmount(db: SQLiteDatabase, goalId: number, amount: number): Promise<void> {
+  await db.runAsync('UPDATE MetasAhorro SET monto_ahorrado = ? WHERE id = ?;', [amount, goalId]);
+}
+
+export async function deactivateGoal(db: SQLiteDatabase, goalId: number): Promise<void> {
+  await db.runAsync('UPDATE MetasAhorro SET activa = 0 WHERE id = ?;', [goalId]);
+}
+
+// ==========================================
+// CONSULTAS DE GASTOS FIJOS
+// ==========================================
+
+export async function getFixedExpensesByGoal(db: SQLiteDatabase, goalId: number): Promise<GastoFijo[]> {
+  return await db.getAllAsync<GastoFijo>(
+    'SELECT * FROM GastosFijos WHERE presupuesto_id = ? ORDER BY nombre ASC;',
+    [goalId]
+  );
+}
+
+export async function createFixedExpense(db: SQLiteDatabase, expense: Omit<GastoFijo, 'id'>): Promise<number> {
+  const result = await db.runAsync(
+    'INSERT INTO GastosFijos (nombre, monto, periodicidad, dia_vencimiento, cuenta_id, presupuesto_id) VALUES (?, ?, ?, ?, ?, ?);',
+    [expense.nombre, expense.monto, expense.periodicidad, expense.dia_vencimiento, expense.cuenta_id, expense.presupuesto_id]
+  );
+  return result.lastInsertRowId;
+}
+
+export async function deleteFixedExpensesByGoal(db: SQLiteDatabase, goalId: number): Promise<void> {
+  await db.runAsync('DELETE FROM GastosFijos WHERE presupuesto_id = ?;', [goalId]);
+}
+
+export async function getTotalFixedExpenses(db: SQLiteDatabase, goalId: number): Promise<number> {
+  const result = await db.getFirstAsync<{ total: number }>(
+    'SELECT COALESCE(SUM(monto), 0) as total FROM GastosFijos WHERE presupuesto_id = ?;',
+    [goalId]
+  );
+  return result?.total ?? 0;
 }

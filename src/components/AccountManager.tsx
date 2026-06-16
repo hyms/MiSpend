@@ -19,6 +19,7 @@ interface AccountManagerProps {
   accounts: Cuenta[];
   onCreateAccount: (nombre: string, tipo: AccountType, saldoInicial: number) => Promise<boolean>;
   onDeleteAccount: (id: number) => Promise<boolean>;
+  currency: string;
 }
 
 const TYPE_CONFIG = {
@@ -32,6 +33,7 @@ export const AccountManager: React.FC<AccountManagerProps> = ({
   accounts,
   onCreateAccount,
   onDeleteAccount,
+  currency,
 }) => {
   const [newAccName, setNewAccName] = useState('');
   const [selectedType, setSelectedType] = useState<AccountType>(AccountType.Efectivo);
@@ -122,7 +124,7 @@ export const AccountManager: React.FC<AccountManagerProps> = ({
                     </View>
                     <View style={styles.accountRight}>
                       <Text style={[styles.accountBalance, item.saldo_actual >= 0 ? styles.gainText : styles.expenseText]}>
-                        ${Number(item.saldo_actual).toFixed(2)}
+                        {currency}{Number(item.saldo_actual).toFixed(2)}
                       </Text>
                       <TouchableOpacity
                         onPress={() => handleDeletePress(item)}

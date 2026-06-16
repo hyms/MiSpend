@@ -10,6 +10,7 @@ interface CalculatorKeyboardProps {
   onPressClear: () => void;
   onPressEqual: () => void;
   realtimeValue: number;
+  currency?: string;
 }
 
 export const CalculatorKeyboard: React.FC<CalculatorKeyboardProps> = React.memo(({
@@ -19,6 +20,7 @@ export const CalculatorKeyboard: React.FC<CalculatorKeyboardProps> = React.memo(
   onPressClear,
   onPressEqual,
   realtimeValue,
+  currency = '$',
 }) => {
   const buttons = [
     ['7', '8', '9', '/'],
@@ -40,7 +42,7 @@ export const CalculatorKeyboard: React.FC<CalculatorKeyboardProps> = React.memo(
         </Text>
         {expression.length > 0 && (
           <Text style={styles.previewText}>
-            = ${realtimeValue.toLocaleString('es-ES', { minimumFractionDigits: 2 })}
+            = {currency}{realtimeValue.toLocaleString('es-ES', { minimumFractionDigits: 2 })}
           </Text>
         )}
       </View>

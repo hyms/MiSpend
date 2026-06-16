@@ -18,9 +18,15 @@ import { useTransactionForm } from '../hooks/useTransactionForm';
 import { useReports } from '../hooks/useReports';
 
 // Tabs / Sub-screens
+import { DashboardScreen } from './DashboardScreen';
+import { colors } from '../constants/colors';
+import { GoalWizardScreen } from './GoalWizardScreen';
 import { RegisterTab } from './RegisterTab';
 import { ReportsTab } from './ReportsTab';
 import { SettingsTab } from './SettingsTab';
+
+// Stores
+import { useGoalStore } from '../store/goalStore';
 
 // Services
 import { exportDatabaseBackup, importDatabaseBackup } from '../services/backup';
@@ -44,11 +50,14 @@ interface HomeScreenProps {
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({ onLogout }) => {
-  const [activeTab, setActiveTab] = useState<'registro' | 'reportes' | 'ajustes'>('registro');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'registro' | 'reportes' | 'ajustes'>('dashboard');
+  const [showWizard, setShowWizard] = useState(false);
+  const activeGoalId = useGoalStore((s) => s.activeGoalId);
   const [successToast, setSuccessToast] = useState<{ visible: boolean; message: string }>({ visible: false, message: '' });
 
   // Hook de Persistencia y Base de Datos (Authenticated is true here)
   const {
+    db,
     dbReady,
     accounts,
     categories,
@@ -166,7 +175,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onLogout }) => {
     );
   }, [resetAllData]);
 
-  const toggleTab = useCallback((tab: 'registro' | 'reportes' | 'ajustes') => setActiveTab(tab), []);
+  const toggleTab = useCallback((tab: 'dashboard' | 'registro' | 'reportes' | 'ajustes') => setActiveTab(tab), []);
 
   if (!dbReady) {
     return (
@@ -197,7 +206,37 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onLogout }) => {
       
       <AppHeader logout={onLogout} />
 
+      {showWizard && !activeGoalId && (
+        <GoalWizardScreen
+          db={db}
+          currency={currency}
+          onComplete={() => setShowWizard(false)}
+          onCancel={() => setShowWizard(false)}
+        />
+      )}
+
       <View style={styles.mainContent}>
+        {activeTab === 'dashboard' && (
+          <DashboardScreen
+            categories={categories}
+            accounts={accounts}
+            recentTransactions={recentTransactions}
+            txType={txType}
+            calcExpression={calcExpression}
+            selectedCategoryId={selectedCategoryId}
+            selectedAccountId={selectedAccountId}
+            onTxTypeChange={handleTxTypeChange}
+            onSelectCategory={setSelectedCategoryId}
+            onSelectAccount={setSelectedAccountId}
+            onPressKey={handlePressKey}
+            onPressBackspace={handlePressBackspace}
+            onPressClear={handlePressClear}
+            onSaveTransaction={handleSaveTransaction}
+            currency={currency}
+            onStartGoalWizard={() => setShowWizard(true)}
+          />
+        )}
+
         {activeTab === 'registro' && (
           <RegisterTab
             categories={categories}
@@ -214,6 +253,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onLogout }) => {
             onPressBackspace={handlePressBackspace}
             onPressClear={handlePressClear}
             onSaveTransaction={handleSaveTransaction}
+            currency={currency}
           />
         )}
 
@@ -234,7 +274,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onLogout }) => {
 
         {activeTab === 'ajustes' && (
           <SettingsTab
-            biometricsSupported={false} // Se puede consultar desde el security util o pasar si se desea
+            biometricsSupported={false}
             onUpdateBiometricsPreference={async () => {}}
             onExportBackup={async () => { await exportDatabaseBackup(); }}
             onImportBackup={handleImportBackup}
@@ -251,6 +291,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onLogout }) => {
 
       {/* BARRA DE NAVEGACIÓN */}
       <View style={styles.bottomNav}>
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() => toggleTab('dashboard')}
+          style={[styles.navTab, activeTab === 'dashboard' && styles.navTabActive]}
+          testID="nav-tab-dashboard"
+        >
+          <Ionicons
+            name={activeTab === 'dashboard' ? 'home' : 'home-outline'}
+            size={24}
+            color={activeTab === 'dashboard' ? '#10B981' : '#94A3B8'}
+          />
+          <Text style={[styles.navTabText, activeTab === 'dashboard' && styles.navTabTextActive]}>
+            Inicio
+          </Text>
+        </TouchableOpacity>
+
         <TouchableOpacity
           activeOpacity={0.8}
           onPress={() => toggleTab('registro')}
@@ -303,125 +359,29 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onLogout }) => {
   );
 };
 
+const {
+  bg, surface, border, accent, danger, text, textSecondary, textMuted
+} = colors;
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#0F172A',
-  },
-  center: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    color: '#94A3B8',
-    fontSize: 14,
-    marginTop: 12,
-  },
-  appHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    backgroundColor: '#1E293B',
-    borderBottomWidth: 1,
-    borderBottomColor: '#334155',
-  },
-  appHeaderLogoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  appHeaderTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#F8FAFC',
-  },
-  betaBadge: {
-    fontSize: 10,
-    color: '#10B981',
-    fontWeight: '900',
-    backgroundColor: '#10B98120',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  logoutIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#334155',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  mainContent: {
-    flex: 1,
-  },
-  bottomNav: {
-    flexDirection: 'row',
-    height: 64,
-    backgroundColor: '#1E293B',
-    borderTopWidth: 1,
-    borderTopColor: '#334155',
-    paddingBottom: Platform.OS === 'ios' ? 12 : 0,
-  },
-  navTab: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    opacity: 0.6,
-  },
-  navTabActive: {
-    opacity: 1,
-  },
-  navTabText: {
-    fontSize: 11,
-    color: '#94A3B8',
-    marginTop: 4,
-  },
-  navTabTextActive: {
-    color: '#10B981',
-    fontWeight: '700',
-  },
-  toastContainer: {
-    position: 'absolute',
-    top: Platform.OS === 'ios' ? 70 : 40,
-    left: 20,
-    right: 20,
-    zIndex: 9999,
-  },
-  toastContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#1E293B',
-    padding: 20,
-    borderRadius: 16,
-    borderLeftWidth: 6,
-    borderLeftColor: '#10B981',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
-    elevation: 12,
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  toastIconContainer: {
-    marginRight: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  toastTextContainer: {
-    flex: 1,
-  },
-  toastTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#F8FAFC',
-    marginBottom: 4,
-  },
-  toastMessage: {
-    fontSize: 14,
-    color: '#94A3B8',
-  },
+  container: { flex: 1, backgroundColor: bg },
+  center: { justifyContent: 'center', alignItems: 'center' },
+  loadingText: { color: textSecondary, fontSize: 14, marginTop: 12 },
+  appHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14, backgroundColor: surface, borderBottomWidth: 1, borderBottomColor: border },
+  appHeaderLogoRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  appHeaderTitle: { fontSize: 18, fontWeight: 'bold', color: text },
+  betaBadge: { fontSize: 10, color: accent, fontWeight: '900', backgroundColor: accent + '20', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+  logoutIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: border, justifyContent: 'center', alignItems: 'center' },
+  mainContent: { flex: 1 },
+  bottomNav: { flexDirection: 'row', height: 64, backgroundColor: surface, borderTopWidth: 1, borderTopColor: border, paddingBottom: Platform.OS === 'ios' ? 12 : 0 },
+  navTab: { flex: 1, justifyContent: 'center', alignItems: 'center', opacity: 0.6 },
+  navTabActive: { opacity: 1 },
+  navTabText: { fontSize: 11, color: textSecondary, marginTop: 4 },
+  navTabTextActive: { color: accent, fontWeight: '700' },
+  toastContainer: { position: 'absolute', top: Platform.OS === 'ios' ? 70 : 40, left: 20, right: 20, zIndex: 9999 },
+  toastContent: { flexDirection: 'row', alignItems: 'center', backgroundColor: surface, padding: 20, borderRadius: 16, borderLeftWidth: 6, borderLeftColor: accent, shadowColor: '#000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.4, shadowRadius: 8, elevation: 12, borderWidth: 1, borderColor: border },
+  toastIconContainer: { marginRight: 16, justifyContent: 'center', alignItems: 'center' },
+  toastTextContainer: { flex: 1 },
+  toastTitle: { fontSize: 16, fontWeight: 'bold', color: text, marginBottom: 4 },
+  toastMessage: { fontSize: 14, color: textSecondary },
 });

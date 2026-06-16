@@ -19,6 +19,13 @@ jest.mock('react-native', () => {
     StyleSheet: {
       create: (styles: any) => styles,
     },
+    Platform: {
+      OS: 'ios',
+      select: (obj: any) => obj.ios ?? obj.default,
+    },
+    Alert: {
+      alert: jest.fn(),
+    },
   };
 });
 

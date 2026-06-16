@@ -31,6 +31,7 @@ interface RegisterTabProps {
   onPressKey: (key: string) => void;
   onPressBackspace: () => void;
   onPressClear: () => void;
+  currency: string;
 }
 
 export const RegisterTab: React.FC<RegisterTabProps> = ({
@@ -48,6 +49,7 @@ export const RegisterTab: React.FC<RegisterTabProps> = ({
   onPressKey,
   onPressBackspace,
   onPressClear,
+  currency,
 }) => {
   const [localDescription, setLocalDescription] = React.useState('');
   const [showAccountSelector, setShowAccountSelector] = React.useState(false);
@@ -129,9 +131,10 @@ export const RegisterTab: React.FC<RegisterTabProps> = ({
         onPressClear={onPressClear}
         onPressEqual={async () => {
           await onSaveTransaction(localDescription);
-          setLocalDescription(''); // Limpiar descripción tras guardar
+          setLocalDescription('');
         }}
         realtimeValue={parseExpression(calcExpression)}
+        currency={currency}
       />
 
       {/* Modal de Selección de Cuenta Origen */}
@@ -194,7 +197,7 @@ export const RegisterTab: React.FC<RegisterTabProps> = ({
                     </View>
                     <View style={styles.accountRight}>
                       <Text style={[styles.accountBalance, item.saldo_actual >= 0 ? styles.gainText : styles.expenseText]}>
-                        ${Number(item.saldo_actual).toFixed(2)}
+                        {currency}{Number(item.saldo_actual).toFixed(2)}
                       </Text>
                       {isSelected && (
                         <Ionicons name="checkmark-circle" size={18} color="#10B981" style={{ marginLeft: 8 }} />

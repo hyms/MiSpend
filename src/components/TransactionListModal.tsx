@@ -38,6 +38,7 @@ interface TransactionListModalProps {
   onClose: () => void;
   transactions: TransaccionConDetalles[];
   onDeleteTransaction: (id: number) => Promise<void>;
+  currency: string;
 }
 
 export const TransactionListModal: React.FC<TransactionListModalProps> = ({
@@ -45,6 +46,7 @@ export const TransactionListModal: React.FC<TransactionListModalProps> = ({
   onClose,
   transactions,
   onDeleteTransaction,
+  currency,
 }) => {
   const currentMonthStr = String(new Date().getMonth() + 1).padStart(2, '0');
   const currentDayStr = String(new Date().getDate()).padStart(2, '0');
@@ -191,11 +193,11 @@ export const TransactionListModal: React.FC<TransactionListModalProps> = ({
           <View style={styles.summaryCard}>
             <View style={styles.summaryCol}>
               <Text style={styles.summaryLabel}>Ingresos Filtrados</Text>
-              <Text style={styles.summaryValueGain}>+${totalIncome.toFixed(2)}</Text>
+              <Text style={styles.summaryValueGain}>+{currency}{totalIncome.toFixed(2)}</Text>
             </View>
             <View style={styles.summaryCol}>
               <Text style={styles.summaryLabel}>Gastos Filtrados</Text>
-              <Text style={styles.summaryValueExpense}>-${totalExpenses.toFixed(2)}</Text>
+              <Text style={styles.summaryValueExpense}>-{currency}{totalExpenses.toFixed(2)}</Text>
             </View>
           </View>
 
@@ -235,7 +237,7 @@ export const TransactionListModal: React.FC<TransactionListModalProps> = ({
                       </View>
                       <View style={styles.txRight}>
                         <Text style={[styles.txAmount, isGain ? styles.gainText : styles.expenseText]}>
-                          {isGain ? '+' : '-'}${Number(item.monto).toFixed(2)}
+                          {isGain ? '+' : '-'}{currency}{Number(item.monto).toFixed(2)}
                         </Text>
                         <TouchableOpacity
                           onPress={() => {

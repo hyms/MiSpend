@@ -65,6 +65,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = React.memo(({
         onClose={() => setShowModal(false)}
         transactions={transactions}
         onDeleteTransaction={onDeleteTransaction}
+        currency={currency}
       />
     </View>
   );

@@ -12,6 +12,8 @@ import {
   createCategory,
   deleteAccount,
   deleteTransaction,
+  getActiveGoal,
+  getFixedExpensesByGoal,
   type Cuenta,
   type Categoria,
   type TransaccionConDetalles,
@@ -20,6 +22,8 @@ import {
   AccountType,
 } from '../database/queries';
 import { parseExpression } from '../utils/calculatorEngine';
+import { useGoalStore } from '../store/goalStore';
+import { useBudgetStore } from '../store/budgetStore';
 
 export function useDatabase(isAuthenticated: boolean) {
   const [db, setDb] = useState<SQLite.SQLiteDatabase | null>(null);
@@ -58,6 +62,37 @@ export function useDatabase(isAuthenticated: boolean) {
 
       const txs = await getTransactions(db);
       setRecentTransactions(txs);
+
+      const goal = await getActiveGoal(db);
+      if (goal && goal.id) {
+        const fixedExpenses = await getFixedExpensesByGoal(db, goal.id);
+        const totalFixed = fixedExpenses.reduce((sum, f) => sum + f.monto, 0);
+
+        useGoalStore.getState().setActiveGoal({
+          id: goal.id,
+          name: goal.nombre,
+          amount: goal.monto_objetivo,
+          saved: goal.monto_ahorrado,
+          start: goal.fecha_inicio,
+          end: goal.fecha_limite,
+          profile: goal.perfil,
+          income: goal.ingreso_estimado_mensual,
+          fixedExpenses: totalFixed,
+          currency: goal.moneda || '$',
+        });
+
+        const endDate = new Date(goal.fecha_limite);
+        const now = new Date();
+        const daysRemaining = Math.max(Math.ceil((endDate.getTime() - now.getTime()) / 86400000), 1);
+
+        useBudgetStore.getState().hydrateFromGoal({
+          profile: goal.perfil,
+          income: goal.ingreso_estimado_mensual,
+          fixedExpenses: totalFixed,
+          savingsGoal: goal.monto_objetivo,
+          timeRemainingDays: daysRemaining,
+        });
+      }
     } catch (error) {
       console.error('Error cargando datos principales:', error);
     }
